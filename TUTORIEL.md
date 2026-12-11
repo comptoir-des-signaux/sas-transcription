@@ -143,3 +143,11 @@ Le cœur (étapes 1 à 4) est identique. Différences :
 - **Étape 1** : le script détecte le natif et utilise le dépôt CUDA `ubuntu2404` au lieu de `wsl-ubuntu`. Assure-toi d'avoir le pilote NVIDIA installé nativement.
 - **Étape 5** : pas de raccourci `wsl.exe`. Le `.deb` a installé `meetily.desktop` : l'application apparaît directement dans le menu de KDE Plasma. `scripts/meetily-launch.sh` reste utilisable comme point d'entrée. Voir `scripts/linux-native/README.md`.
 - **Compatibilité** : le `.deb` est bâti sur Ubuntu 24.04 (glibc 2.39). Sur Kubuntu >= 24.04 il s'installe directement ; sinon, reconstruire depuis les sources.
+
+### Constaté sous Kubuntu 26.04 (pilote NVIDIA 595, RTX 5090 Laptop)
+
+- **Étape 1** : le dépôt CUDA `ubuntu2404` est accepté tel quel par `apt` sur une 26.04. `libcudart.so.12`, `libcublas.so.12` et `libnccl.so.2` se résolvent ensuite par `ldconfig`.
+- **Étape 2** : le `.deb` embarque son propre `/usr/bin/ffmpeg`, déjà fourni par le paquet `ffmpeg` de la distribution : `dpkg` refuse l'installation (« trying to overwrite '/usr/bin/ffmpeg' »). Le script le détecte, reconstruit le paquet sans son `ffmpeg` (`artefacts/…_sans-ffmpeg.deb`, version suffixée `+sasffmpeg1`, dépendance à `ffmpeg` ajoutée) et installe celui-ci. Meetily utilise alors le `ffmpeg` du système (8.0.1), sans défaut constaté à l'import d'un fichier WAV. Ne pas forcer l'écrasement (`--force-overwrite`) : le paquet `ffmpeg` de la distribution serait abîmé.
+- **sudo** : à taper dans un vrai terminal (Konsole). Un agent qui pilote le shell sans TTY, ou avec le drapeau « no new privileges », ne peut pas le faire à ta place.
+- **Premier lancement** : l'accueil impose le téléchargement de Parakeet (environ 670 Mo) et du modèle de résumé Qwen 3.5 4B (2,7 Go). Laisse-le finir, sinon l'accueil reprend au lancement suivant. La mesure d'audience est désactivée par défaut (`analyticsOptedIn: false`).
+- **Mesure** : 175 s d'audio en français transcrites en 28 s (Whisper large-v3, CUDA, Flash Attention, beam 3), chargement du modèle compris. Le journal confirme `using CUDA backend`.
